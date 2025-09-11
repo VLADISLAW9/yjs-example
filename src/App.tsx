@@ -1,5 +1,5 @@
 import { Center, Flex, JsonInput, Stack, Text } from '@mantine/core';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import * as Y from 'yjs';
 
 const INITIAL_JSON_VALUE = {
@@ -20,28 +20,28 @@ const INITIAL_JSON_VALUE = {
   ]
 };
 
-const FIRST_CLIENT_KEY = 'FIRST_CLIENT_KEY';
+const DOCUMENT_KEY = 'DOCUMENT';
+
 const FIRST_CLIENT_Y_DOC = new Y.Doc();
 const FIRST_CLIENT_Y_MAP = FIRST_CLIENT_Y_DOC.getMap();
 
-const SECOND_CLIENT_KEY = 'SECOND_CLIENT_KEY';
 const SECOND_CLIENT_Y_DOC = new Y.Doc();
 const SECOND_CLIENT_Y_MAP = SECOND_CLIENT_Y_DOC.getMap();
 
-FIRST_CLIENT_Y_MAP.set(FIRST_CLIENT_KEY, INITIAL_JSON_VALUE);
-SECOND_CLIENT_Y_MAP.set(SECOND_CLIENT_KEY, INITIAL_JSON_VALUE);
+FIRST_CLIENT_Y_MAP.set(DOCUMENT_KEY, INITIAL_JSON_VALUE);
+SECOND_CLIENT_Y_MAP.set(DOCUMENT_KEY, INITIAL_JSON_VALUE);
 
 export const App = () => {
-  const [firstValue, setFirstValue] = useState(FIRST_CLIENT_Y_MAP.get(FIRST_CLIENT_KEY));
-  const [secondValue, setSecondValue] = useState(SECOND_CLIENT_Y_MAP.get(SECOND_CLIENT_KEY));
+  const [firstValue, setFirstValue] = useState(FIRST_CLIENT_Y_MAP.get(DOCUMENT_KEY));
+  const [secondValue, setSecondValue] = useState(SECOND_CLIENT_Y_MAP.get(DOCUMENT_KEY));
 
   const onFirstValueChange = (value: string) => {
     const jsonValue = JSON.parse(value);
 
-    FIRST_CLIENT_Y_MAP.set(FIRST_CLIENT_KEY, jsonValue);
+    FIRST_CLIENT_Y_MAP.set(DOCUMENT_KEY, jsonValue);
 
-    const updatedMap = FIRST_CLIENT_Y_MAP.get(FIRST_CLIENT_KEY);
-    const update = Y.encodeStateAsUpdate(SECOND_CLIENT_Y_DOC);
+    const updatedMap = FIRST_CLIENT_Y_MAP.get(DOCUMENT_KEY);
+    const update = Y.encodeStateAsUpdate(FIRST_CLIENT_Y_DOC);
 
     Y.applyUpdate(SECOND_CLIENT_Y_DOC, update);
     setFirstValue(updatedMap);
@@ -50,14 +50,25 @@ export const App = () => {
   const onSecondValueChange = (value: string) => {
     const jsonValue = JSON.parse(value);
 
-    SECOND_CLIENT_Y_MAP.set(SECOND_CLIENT_KEY, jsonValue);
+    SECOND_CLIENT_Y_MAP.set(DOCUMENT_KEY, jsonValue);
 
-    const updatedMap = SECOND_CLIENT_Y_MAP.get(SECOND_CLIENT_KEY);
-    const update = Y.encodeStateAsUpdate(FIRST_CLIENT_Y_DOC);
+    const updatedMap = SECOND_CLIENT_Y_MAP.get(DOCUMENT_KEY);
+    const update = Y.encodeStateAsUpdate(SECOND_CLIENT_Y_DOC);
 
     Y.applyUpdate(FIRST_CLIENT_Y_DOC, update);
+
     setSecondValue(updatedMap);
   };
+
+  // Имитация того, как у двух клиетов бы работали мерджи данных при изменения локального JSON
+
+  useEffect(() => {
+    setFirstValue(SECOND_CLIENT_Y_MAP.toJSON().DOCUMENT);
+  }, [JSON.stringify(SECOND_CLIENT_Y_MAP.toJSON().DOCUMENT)]);
+
+  useEffect(() => {
+    setSecondValue(FIRST_CLIENT_Y_MAP.toJSON().DOCUMENT);
+  }, [JSON.stringify(FIRST_CLIENT_Y_MAP.toJSON().DOCUMENT)]);
 
   return (
     <Stack px={300} py={200} w='100%'>
